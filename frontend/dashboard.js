@@ -171,7 +171,7 @@ async function analyzeResume() {
 
         const response =
             await fetch(
-                "/api/resume/analyze",
+"http://localhost:5000/api/resume/analyze",
                 {
                     method: "POST",
                     body: formData
@@ -179,38 +179,49 @@ async function analyzeResume() {
             );
 
 
-        // ==================================================
-        // SAFE RESPONSE HANDLING
-        // ==================================================
+       // ==================================================
+// SAFE RESPONSE HANDLING
+// ==================================================
 
-        const contentType =
-            response.headers.get("content-type") || "";
+let data;
 
-        let data;
+const contentType =
+    response.headers.get("content-type") || "";
 
-        if (
-            contentType.includes(
-                "application/json"
-            )
-        ) {
+if (!response.ok) {
 
-            data =
-                await response.json();
+    const errorText = await response.text();
 
-        } else {
+    console.error("API Error:", response.status, errorText);
 
-            const text =
-                await response.text();
+    if (response.status === 504) {
+        throw new Error(
+            "Server timeout! Resume analysis is taking too long."
+        );
+    }
 
-            console.error(
-                "Server returned non-JSON response:",
-                text
-            );
+    throw new Error(
+        `Server error: ${response.status}`
+    );
+}
 
-            throw new Error(
-                "Server returned an invalid response."
-            );
-        }
+if (contentType.includes("application/json")) {
+
+    data = await response.json();
+
+} else {
+
+    const text = await response.text();
+
+    console.error(
+        "Server returned non-JSON response:",
+        text
+    );
+
+    throw new Error(
+        "Server returned an invalid response."
+    );
+}
 
 
         // ==================================================
